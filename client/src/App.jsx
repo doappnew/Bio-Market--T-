@@ -1,8 +1,7 @@
 import { Privacy, Terms } from './pages/Legal.jsx';
-import { Routes, Route, NavLink, Link } from 'react-router-dom';
+import { Routes, Route, NavLink, Link, Navigate } from 'react-router-dom';
 import { useApp } from './store.jsx';
 import Logo from './components/Logo.jsx';
-import Home from './pages/Home.jsx';
 import Categories from './pages/Categories.jsx';
 import Product from './pages/Product.jsx';
 import Cart from './pages/Cart.jsx';
@@ -32,9 +31,10 @@ export default function App() {
       </header>
       <main>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Esplanade />} />
           <Route path="/categories" element={<Categories />} />
-          <Route path="/esplanade" element={<Esplanade />} />
+          <Route path="/esplanade" element={<Navigate to="/" replace />} />
+          <Route path="/accueil" element={<Navigate to="/" replace />} />
           <Route path="/produit/:id" element={<Product />} />
           <Route path="/panier" element={<Cart />} />
           <Route path="/commandes" element={<Orders />} />
@@ -48,8 +48,8 @@ export default function App() {
       </main>
       {toast && <div className="toast" role="status">{toast}</div>}
       <nav className="tabs">
-        <NavLink to="/" end>🏠<span>Accueil</span></NavLink>
-        <NavLink to="/esplanade">🏛️<span>Esplanade</span></NavLink>
+        <NavLink to="/categories">🌾<span>Rayons</span></NavLink>
+        <NavLink to="/" end>🏛️<span>Esplanade</span></NavLink>
         <NavLink to="/panier">🛒<span>Panier</span>{count > 0 && <b className="badge">{count}</b>}</NavLink>
         <NavLink to="/commandes">📦<span>Commandes</span></NavLink>
         <NavLink to="/profil">👤<span>Profil</span></NavLink>

@@ -445,6 +445,29 @@ r.delete('/admin/products/:id', admin, async (req, res) => {
   await db.from('products').update({ active: false }).eq('id', req.params.id);
   res.json({ ok: true });
 });
+const cleanPost = (b) => {
+  const kind = ['accroche', 'pensee', 'promo'].includes(b.kind) ? b.kind : 'accroche';
+  const title = String(b.title || '').trim().slice(0, 120);
+  if (title.length < 3) return { error: 'titre_requis' };
+  const link = String(b.link || '').trim();
+  if (link && !/^\/[\w\-/?=&.%]*$/.test(link)) return { error: 'lien_invalide' };
+  const img = String(b.image_url || '').trim();
+  if (img && !/^(\/|https:\/\/)/.test(img)) return { error: 'image_invalide' };
+  return { row: { kind, title, body: String(b.body || '').trim().slice(0, 300) || null, image_url: img || null, link: link || null, position: Math.max(0, Math.min(999, parseInt(b.position, 10) || 0)), active: b.active !== false } };
+};
+r.get('/admin/marketing', admin, async (_req, res) => { const { data } = await db.from('marketing_posts').select('*').order('position'); res.json(data || []); });
+r.post('/admin/marketing', admin, async (req, res) => {
+  const c = cleanPost(req.body || {}); if (c.error) return res.status(400).json({ error: c.error });
+  const { data, error } = await db.from('marketing_posts').insert(c.row).select().single();
+  if (error) return res.status(500).json({ error: 'erreur' }); res.json(data);
+});
+r.patch('/admin/marketing/:id', admin, async (req, res) => {
+  const c = cleanPost({ ...req.body, title: req.body?.title ?? 'xxx' }); if (c.error) return res.status(400).json({ error: c.error });
+  const patch = {}; for (const k of ['kind', 'title', 'body', 'image_url', 'link', 'position', 'active']) if (k in (req.body || {})) patch[k] = c.row[k];
+  await db.from('marketing_posts').update(patch).eq('id', req.params.id); res.json({ ok: true });
+});
+r.delete('/admin/marketing/:id', admin, async (req, res) => { await db.from('marketing_posts').delete().eq('id', req.params.id); res.json({ ok: true }); });
+
 r.post('/admin/promotions', admin, async (req, res) => {
   const { product_id, discount_percent, title, ends_at } = req.body || {};
   const { data, error } = await db.from('promotions').insert({ product_id, discount_percent, title, ends_at: ends_at || null }).select().single();

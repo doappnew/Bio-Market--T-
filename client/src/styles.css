@@ -365,3 +365,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--g700); box-shado
 .tabs a:nth-child(2) { margin-top: -24px; padding-top: 6px; padding-bottom: 5px; gap: 0; }
 .tabs a:nth-child(2)::before { top: -2px; width: 52px; height: 52px; }
 .tabs a:nth-child(2) { font-size: 1.35rem; line-height: 44px; } .tabs a:nth-child(2) span { line-height: 1; margin-top: 14px; font-size: .68rem; }
+
+/* Esplanade en première page */
+.banner.hook { text-decoration: none; display: grid; color: #fff; }
+.banner .kick { color: var(--g500); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: .7rem; }
+.dots { display: flex; justify-content: center; gap: 6px; margin: 8px 0 2px; } .dots i { width: 7px; height: 7px; border-radius: 50%; background: #d9cdb0; } .dots i.on { width: 20px; border-radius: 4px; background: var(--terra); }
+.pensee { margin: 14px 0; padding: 16px 18px; background: #fdf3df; border-left: 5px solid var(--terra); border-radius: 4px 20px 4px 20px; font-family: Georgia, serif; font-size: 1.12rem; font-style: italic; color: var(--g900); animation: fade .5s ease; }
+.pensee cite { display: block; margin-top: 6px; font-size: .75rem; font-style: normal; color: var(--mut); }
+.row.promos .mpost { flex: 0 0 240px; min-height: 150px; border-radius: 6px 24px 6px 24px; background: var(--g900) center / cover no-repeat; color: #fff; padding: 14px; display: grid; align-content: end; gap: 2px; text-decoration: none; }
+.mpost small { opacity: .9; }
+.shopchips { align-items: center; } .shopchips .muted { flex: 0 0 auto; }

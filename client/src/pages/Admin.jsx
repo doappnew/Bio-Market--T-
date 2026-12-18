@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { useApp } from '../store.jsx';
 import { STATUS, fmt } from '../constants.js';
 import AdminStats from '../components/AdminStats.jsx';
+import MarketingAdmin from '../components/MarketingAdmin.jsx';
 import SellerCatalog from '../components/SellerCatalog.jsx';
 
 export default function Admin() {
@@ -45,6 +46,8 @@ export default function Admin() {
       {T && <div className="stats grid4">{T.map(([l, v]) => <div key={l}><b>{v}</b><span>{l}</span></div>)}</div>}
 
       <AdminStats />
+
+      <MarketingAdmin />
 
       <SellerCatalog products={products} cats={cats} reload={load} />
 

@@ -16,6 +16,8 @@ export default function Categories() {
   const [list, setList] = useState(null);
   const [sort, setSort] = useState('recent');
   const [wholesale, setWholesale] = useState(false);
+  const [shops, setShops] = useState([]);
+  useEffect(() => { setShops([]); if (sec) api('/shops?section=' + sec).then(setShops).catch(() => {}); }, [sec]);
 
   useEffect(() => { api('/categories').then(setCats).catch(() => {}); }, []);
   useEffect(() => {
@@ -45,6 +47,11 @@ export default function Categories() {
           <button className={!listing ? 'on' : ''} onClick={() => setSp({ s: sec, ...(c && { c }) })}>Achat et location</button>
           <button className={listing === 'vente' ? 'on' : ''} onClick={() => setSp({ s: sec, l: 'vente', ...(c && { c }) })}>À acheter</button>
           <button className={listing === 'location' ? 'on' : ''} onClick={() => setSp({ s: sec, l: 'location', ...(c && { c }) })}>À louer</button>
+        </div>
+      )}
+      {sec && shops.length > 0 && (
+        <div className="chips shopchips"><span className="muted">🏪 Boutiques :</span>
+          {shops.map((x) => <button key={x.id} className={shop === x.id ? 'on' : ''} onClick={() => setSp({ s: sec, shop: x.id })}>{x.shop_name}</button>)}
         </div>
       )}
       {(shop || featured) && <p className="muted">{shop ? 'Produits de cette boutique' : 'Sélection à la une'} · <button className="linkb" onClick={() => setSp({})}>Tout afficher</button></p>}

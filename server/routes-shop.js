@@ -152,11 +152,12 @@ r.get('/esplanade', async (_req, res) => {
   const { data: cats } = await db.from('categories').select('id, section').eq('active', true);
   const idsOf = (sec) => (cats || []).filter((c) => c.section === sec).map((c) => c.id).concat(['00000000-0000-0000-0000-000000000000']);
   const active = () => db.from('products').select('*').eq('active', true);
-  const [feat, promoRows, rent, shopsRes, ...secs] = await Promise.all([
+  const [feat, promoRows, rent, shopsRes, mkt, ...secs] = await Promise.all([
     active().eq('featured', true).order('created_at', { ascending: false }).limit(12),
     db.from('promotions').select('product_id').eq('active', true).limit(10),
     active().in('listing', ['location', 'les_deux']).order('created_at', { ascending: false }).limit(10),
     db.from('sellers').select('id, shop_name, city, description').eq('status', 'valide').limit(30),
+    db.from('marketing_posts').select('id, kind, title, body, image_url, link').eq('active', true).order('position').limit(40),
     ...SECTIONS.map((sec) => active().in('category_id', idsOf(sec)).order('created_at', { ascending: false }).limit(8))
   ]);
   let promos = [];
@@ -168,8 +169,29 @@ r.get('/esplanade', async (_req, res) => {
   res.json({
     featured: pick(feat.data), promos: pick(promos), rentals: pick(rent.data),
     sections: Object.fromEntries(SECTIONS.map((sec, i) => [sec, pick(secs[i].data)])),
-    shops: shopsRes.data || []
+    shops: await shopsWithSections(shopsRes.data || []),
+    marketing: mkt.data || []
   });
+});
+
+// Boutiques avec les rayons où elles vendent (d'après leurs produits actifs).
+async function shopsWithSections(shops) {
+  if (!shops.length) return [];
+  const [{ data: cats }, { data: prods }] = await Promise.all([
+    db.from('categories').select('id, section'),
+    db.from('products').select('seller_id, category_id').eq('active', true).in('seller_id', shops.map((x) => x.id))
+  ]);
+  const secOf = Object.fromEntries((cats || []).map((c) => [c.id, c.section]));
+  const map = {};
+  for (const p of prods || []) { if (secOf[p.category_id]) (map[p.seller_id] ||= new Set()).add(secOf[p.category_id]); }
+  return shops.map((x) => ({ ...x, sections: [...(map[x.id] || [])] }));
+}
+
+r.get('/shops', async (req, res) => {
+  const { data } = await db.from('sellers').select('id, shop_name, city, description').eq('status', 'valide').limit(60);
+  const all = await shopsWithSections(data || []);
+  const sec = String(req.query.section || '');
+  res.json(sec ? all.filter((x) => x.sections.includes(sec)) : all);
 });
 
 /* ================= LOCATION DE MACHINES ================= */
