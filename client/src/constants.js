@@ -84,10 +84,10 @@ export const LIBRARY = LIBRARY_GROUPS.flatMap((g) => g.photos);
 
 // ===== BioMarket : rayons, vente / location =====
 export const SECTIONS = {
-  vivriers: { name: 'Produits vivriers', icon: '🍠', hint: 'Igname, tomates, gari, huile…', img: '/bibliotheque/igname-patate-douce-etal.jpg' },
-  bio: { name: 'Produits biologiques', icon: '🥕', hint: 'Fruits, légumes, miel, semences', img: '/bibliotheque/legumes-panier.jpg' },
-  engrais: { name: 'Engrais biologiques', icon: '🪱', hint: 'Compost, biofertilisants, biopesticides', img: '/bibliotheque-bio/sac-compost.svg' },
-  machines: { name: 'Machines agricoles', icon: '🚜', hint: 'Achat et location', img: '/bibliotheque-bio/tracteur-50.svg' }
+  vivriers: { name: 'Vivriers', full: 'Produits vivriers', icon: '🍠', hint: 'Igname, tomates, gari, huile…', img: '/photos/marche-3.jpg', ac: '#ea580c' },
+  bio: { name: 'Bio', full: 'Produits biologiques', icon: '🥕', hint: 'Fruits, légumes, miel, semences', img: '/photos/bio-panier.jpg', ac: '#16a34a' },
+  engrais: { name: 'Engrais bio', full: 'Engrais biologiques', icon: '🪱', hint: 'Compost, biofertilisants, biopesticides', img: '/photos/engrais-gant.jpg', ac: '#a16207' },
+  machines: { name: 'Machines', full: 'Machines agricoles', icon: '🚜', hint: 'À acheter ou à louer', img: '/photos/tracteur-dechaumeur.jpg', ac: '#2563eb' }
 };
 export const LISTING = { vente: 'À vendre', location: 'À louer', les_deux: 'Vente et location' };
 export const canSell = (p) => (p.listing || 'vente') !== 'location';

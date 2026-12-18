@@ -9,12 +9,12 @@ const DEFAULT_HOOKS = [
   { id: 'd2', kind: 'pensee', title: 'La terre rend toujours ce qu\'on lui donne.' }
 ];
 
-function Row({ title, list, to }) {
+function Row({ title, list, to, mode }) {
   if (!list?.length) return null;
   return (
     <section>
       <div className="sech"><h3>{title}</h3>{to && <Link to={to}>Voir tout ›</Link>}</div>
-      <div className="row">{list.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+      <div className="row">{list.map((p) => <ProductCard key={p.id} p={p} mode={mode} />)}</div>
     </section>
   );
 }
@@ -45,19 +45,27 @@ export default function Esplanade() {
   return (
     <>
       <form className="search" onSubmit={(e) => { e.preventDefault(); nav(`/categories?q=${encodeURIComponent(q)}`); }}>
+        <span className="sic">🔍</span>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un produit, une machine…" aria-label="Rechercher" />
-        <button className="btn" aria-label="Lancer la recherche">🔍</button>
       </form>
 
       <Link to={hook.link || '/categories'} className="banner hook" key={hook.id} style={{ backgroundImage: `linear-gradient(100deg, rgba(30,40,12,.78) 0%, rgba(30,40,12,.35) 60%, rgba(30,40,12,.05) 100%), url(${hook.image_url})` }}>
-        <small className="kick">🏛️ L'Esplanade</small>
+        <small className="kick">L'Esplanade</small>
         <strong>{hook.title}</strong>
         {hook.body && <span>{hook.body}</span>}
       </Link>
       {hooks.length > 1 && <div className="dots">{hooks.map((h, k) => <i key={h.id} className={k === i % hooks.length ? 'on' : ''} />)}</div>}
 
-      <div className="rayons">
-        {Object.entries(SECTIONS).map(([k, s]) => <Link key={k} to={`/categories?s=${k}`}><span>{s.icon}</span><b>{s.name}</b><small>{s.hint}</small></Link>)}
+      <div className="tiles">
+        {Object.entries(SECTIONS).map(([k, s]) => (
+          <Link key={k} to={`/categories?s=${k}`} className="tile" style={{ '--ac': s.ac, backgroundImage: `linear-gradient(0deg, rgba(8,20,14,.85) 0%, rgba(8,20,14,.05) 65%), url(${s.img})` }}>
+            <b>{s.full}</b><small>{s.hint}</small>
+          </Link>
+        ))}
+      </div>
+      <div className="duo">
+        <Link to="/categories?s=machines&l=vente" className="duoc"><i>🛒</i><b>Acheter une machine</b><small>Tracteurs, outils, pompes…</small></Link>
+        <Link to="/categories?s=machines&l=location" className="duoc alt"><i>🔑</i><b>Louer une machine</b><small>À la journée, avec devis</small></Link>
       </div>
 
       {quote && <blockquote className="pensee" key={quote.id}>“{quote.title}”<cite>— BioMarket</cite></blockquote>}
@@ -78,7 +86,7 @@ export default function Esplanade() {
           )}
           <Row title="⭐ À la une" list={d.featured} to="/categories?featured=true" />
           <Row title="🔥 Promotions" list={d.promos} />
-          <Row title="🚜 Machines à louer" list={d.rentals} to="/categories?s=machines&l=location" />
+          <Row title="🔑 Machines à louer" mode="rent" list={d.rentals} to="/categories?s=machines&l=location" />
           {Object.entries(SECTIONS).map(([k, s]) => <Row key={k} title={`${s.icon} ${s.name}`} list={d.sections?.[k]} to={`/categories?s=${k}`} />)}
           {d.shops?.length > 0 && (
             <section>

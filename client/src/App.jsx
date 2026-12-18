@@ -1,5 +1,6 @@
 import { Privacy, Terms } from './pages/Legal.jsx';
 import { Routes, Route, NavLink, Link, Navigate } from 'react-router-dom';
+import RayonNav from './components/RayonNav.jsx';
 import { useApp } from './store.jsx';
 import Logo from './components/Logo.jsx';
 import Categories from './pages/Categories.jsx';
@@ -23,12 +24,13 @@ export default function App() {
             <Link to="/notifications" className="bell" aria-label={`Notifications${notifs.unread ? `, ${notifs.unread} non lues` : ''}`}>
               🔔{notifs.unread > 0 && <b className="bdg">{notifs.unread > 99 ? '99+' : notifs.unread}</b>}
             </Link>
-            <Link to="/profil" className="who">👤 {user.username}</Link>
+            <Link to="/profil" className="avatar" aria-label="Mon profil">{(user.username || '?')[0].toUpperCase()}</Link>
           </div>
         ) : (
           <button className="btn sm ghost" onClick={login}>Connexion Pi</button>
         )}
       </header>
+      <RayonNav />
       <main>
         <Routes>
           <Route path="/" element={<Esplanade />} />
@@ -48,11 +50,10 @@ export default function App() {
       </main>
       {toast && <div className="toast" role="status">{toast}</div>}
       <nav className="tabs">
-        <NavLink to="/categories">🌾<span>Rayons</span></NavLink>
-        <NavLink to="/" end>🏛️<span>Esplanade</span></NavLink>
-        <NavLink to="/panier">🛒<span>Panier</span>{count > 0 && <b className="badge">{count}</b>}</NavLink>
-        <NavLink to="/commandes">📦<span>Commandes</span></NavLink>
-        <NavLink to="/profil">👤<span>Profil</span></NavLink>
+        <NavLink to="/" end><i>🏠</i><span>Accueil</span></NavLink>
+        <NavLink to="/panier"><i>🛒</i><span>Panier</span>{count > 0 && <b className="badge">{count}</b>}</NavLink>
+        <NavLink to="/commandes"><i>📦</i><span>Commandes</span></NavLink>
+        <NavLink to="/profil"><i>👤</i><span>Profil</span></NavLink>
       </nav>
     </div>
   );
