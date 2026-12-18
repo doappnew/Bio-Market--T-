@@ -97,7 +97,7 @@ create sequence if not exists order_number_seq start 1001;
 
 create table if not exists orders (
   id uuid primary key default gen_random_uuid(),
-  number text unique not null default ('BM-' || nextval('order_number_seq')),
+  number text unique not null default ('HM-' || nextval('order_number_seq')),
   user_id uuid not null references users(id),
   status text not null default 'en_attente_paiement' check (status in
     ('en_attente_paiement','paiement_en_cours','payee','acceptee','en_preparation','prete_retrait',

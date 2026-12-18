@@ -270,3 +270,98 @@ h3::before { content: ''; width: 5px; height: 1.05em; border-radius: 3px; backgr
 .st.rent-demandee { background: #fef3c7; color: #92400e; } .st.rent-devis_envoye { background: #cffafe; color: #155e75; }
 .st.rent-acceptee, .st.rent-terminee { background: #dcfce7; color: #14532d; } .st.rent-refusee, .st.rent-annulee { background: #fee2e2; color: #991b1b; }
 @media (max-width: 380px) { .rayons a small { display: none; } .logo-badge img { height: 40px !important; } }
+
+/* =====================================================================
+   IDENTITÉ BIOMARKET « Terre & Feuille » : olive, citron vert, terre cuite, papier kraft.
+   Palette, typographie et mise en page propres à BioMarket.
+   ===================================================================== */
+:root {
+  --g900: #33431a; --g800: #3f5420; --g700: #4d7c0f; --g500: #84cc16; --g100: #ecf5d6;
+  --cream: #f6f1e4; --ink: #2a2118; --mut: #7a6f5d; --or: #c2562b; --line: #e6dcc6;
+  --sun: #e9b949; --terra: #c2562b; --r: 12px;
+  --grad: linear-gradient(135deg, #4d7c0f 0%, #3f5420 100%);
+  --grad-or: linear-gradient(135deg, #d9693a 0%, #c2562b 100%);
+  --sh1: 0 2px 6px rgba(51, 67, 26, .08); --sh2: 0 10px 26px rgba(51, 67, 26, .16);
+}
+body { background: var(--cream); color: var(--ink); }
+h2, h3, .banner strong, .espl h2 { font-family: Georgia, 'Times New Roman', serif; letter-spacing: -.01em; }
+h2, h3 { color: var(--g900); }
+h3::before { background: var(--terra); border-radius: 2px; width: 4px; }
+
+/* En-tête : papier clair, trait citron, coins bas arrondis */
+.top { background: #fffdf5; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 4px solid var(--g500); border-radius: 0 0 26px 26px; box-shadow: 0 8px 20px rgba(51, 67, 26, .12); padding: 8px 14px 10px; }
+.top::after { display: none; }
+.logo-badge { background: transparent; box-shadow: none; padding: 0; border-radius: 0; }
+.logo-badge img { height: 46px; }
+.top .btn.ghost { background: var(--terra); color: #fff; box-shadow: 0 6px 14px rgba(194, 86, 43, .35); border-radius: 999px; }
+.top .who { background: var(--g100); color: var(--g900); border: 1.5px solid #cfe3a0; }
+.top .bell { background: var(--g100); border: 1.5px solid #cfe3a0; }
+.top .bell .bdg { box-shadow: 0 0 0 2px #fffdf5; background: var(--terra); }
+
+/* Boutons, puces, champs */
+.btn { background: var(--g700); box-shadow: 0 5px 0 var(--g900); border-radius: 12px; transform: translateY(-2px); }
+.btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--g900); }
+.btn.ghost { background: transparent; color: var(--g900); border: 2px solid var(--g900); box-shadow: none; transform: none; }
+.card .btn, .btn.tl { background: var(--terra); box-shadow: 0 4px 0 #8f3c1a; }
+.btn.sm { box-shadow: 0 3px 0 var(--g900); }
+.card .btn:active, .btn.tl:active { box-shadow: 0 1px 0 #8f3c1a; }
+.search .btn { background: var(--terra); box-shadow: 0 4px 0 #8f3c1a; border-radius: 14px; }
+.chips button { border-radius: 10px; border: 1.5px solid var(--line); box-shadow: none; background: #fffdf5; color: var(--g900); }
+.chips button.on { background: var(--g900); color: var(--g500); border-color: var(--g900); box-shadow: none; }
+input, select, textarea { background: #fffdf5; border: 1.5px solid #d9cdb0; border-radius: 12px; }
+input:focus, select:focus, textarea:focus { border-color: var(--g700); box-shadow: 0 0 0 4px rgba(132, 204, 22, .25); }
+.search input { background: #fffdf5; box-shadow: none; border: 1.5px solid #d9cdb0; }
+
+/* Bandeau d'accueil */
+.banner { border-radius: 8px 36px 8px 36px; min-height: 168px; background-blend-mode: normal; box-shadow: var(--sh2); border: 3px solid #fffdf5; outline: 2px solid var(--g500); }
+.banner::after { background: radial-gradient(circle, rgba(233, 185, 73, .38), transparent 70%); }
+.banner span { color: #f3f9dc; }
+
+/* Rayons : blocs de couleur pleine */
+.rayons a { border: 0; border-radius: 6px 24px 6px 24px; color: #fff; box-shadow: 0 6px 0 rgba(0, 0, 0, .18); padding: 14px 12px 12px; }
+.rayons a b { color: #fff; font-family: Georgia, serif; font-size: 1rem; } .rayons a small { color: rgba(255, 255, 255, .85); }
+.rayons a span { background: rgba(255, 255, 255, .22) !important; border-radius: 14px; }
+.rayons a:nth-child(1) { background: #4d7c0f; } .rayons a:nth-child(2) { background: #b4691f; }
+.rayons a:nth-child(3) { background: #3d6b4f; } .rayons a:nth-child(4) { background: #c2562b; }
+.rayons.mini a { background: #fffdf5 !important; color: var(--g900); border-radius: 12px; box-shadow: none; padding: 8px 10px; }
+.rayons.mini a span { background: var(--g100) !important; }
+.espl-link { background: var(--g900); color: var(--g500); border-radius: 10px; box-shadow: 0 5px 0 #1d2810; border: 2px dashed var(--g500); }
+.espl { background: linear-gradient(150deg, #33431a 0%, #4d7c0f 100%); border-radius: 8px 34px 8px 34px; border: 3px solid #fffdf5; outline: 2px solid var(--g500); }
+.espl h2 { color: var(--g500); }
+.sech a { color: var(--terra); }
+
+/* Cartes produit : image 4/3, étiquette de prix */
+.card { border-radius: 10px; border: 1.5px solid var(--line); background: #fffdf5; box-shadow: none; padding: 8px; }
+.thumb { aspect-ratio: 4 / 3; border-radius: 8px; background: var(--g100); }
+.card h4 { font-family: Georgia, serif; font-weight: 700; color: var(--ink); }
+.price { color: var(--terra); }
+.price small { color: var(--mut); }
+.promo { background: var(--terra); border-radius: 6px; }
+.rentb { background: var(--g900); color: var(--g500); border-radius: 6px; }
+.starb { background: var(--sun); border-radius: 6px; }
+.shop { border-radius: 8px 20px 8px 20px; background: #fffdf5; border: 1.5px solid var(--line); box-shadow: none; }
+.detail .hero { border-radius: 8px 36px 8px 36px; border: 3px solid #fffdf5; outline: 2px solid var(--g500); }
+.cert { background: var(--g100); border-color: #cfe3a0; color: var(--g900); border-radius: 8px; }
+.specs { border-radius: 8px; background: #fffdf5; }
+.form.rental { background: #fdf3df; border-color: #ecd49a; border-radius: 8px 26px 8px 26px; } .form.rental h3 { color: #8f3c1a; }
+.line, .order, .manage, .stats div, .menu a, .notif, .pack { border-radius: 10px; box-shadow: none; border: 1.5px solid var(--line); background: #fffdf5; }
+.pack.on { border-color: var(--g700); background: var(--g100); box-shadow: none; }
+.st, .badge-st { border-radius: 6px; background: var(--g100); color: var(--g900); }
+.badge-st.ok { background: #dcefb0; } .badge-st.rentb2 { background: #fdf3df; color: #8f3c1a; }
+.notice { background: #fdf3df; border-color: #ecd49a; color: #8f3c1a; border-radius: 10px; box-shadow: none; }
+.sum.total { color: var(--g900); }
+.skel { background: #fffdf5; border: 1.5px solid var(--line); box-shadow: none; }
+
+/* Barre du bas : bandeau olive pleine largeur, Esplanade en médaillon */
+.app { padding-bottom: 84px; }
+.tabs { left: 0; right: 0; bottom: 0; max-width: 720px; border-radius: 22px 22px 0 0; border: 0; background: var(--g900); box-shadow: 0 -6px 18px rgba(51, 67, 26, .3); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); overflow: visible; }
+.tabs a { color: #b9c79a; margin: 0; border-radius: 14px; }
+.tabs a.active { background: transparent; color: var(--g500); } .tabs a.active span { font-weight: 800; }
+.tabs a:nth-child(2) { margin-top: -26px; }
+.tabs a:nth-child(2)::before { content: ''; position: absolute; top: -4px; left: 50%; width: 58px; height: 58px; transform: translateX(-50%); border-radius: 50%; background: var(--terra); border: 4px solid var(--cream); box-shadow: 0 6px 14px rgba(0, 0, 0, .25); z-index: -1; }
+.tabs a:nth-child(2) { color: #fff; font-size: 1.45rem; z-index: 1; } .tabs a:nth-child(2).active { color: #fff; } .tabs a:nth-child(2) span { color: #fff; margin-top: 4px; }
+.badge { background: var(--terra); box-shadow: 0 0 0 2px var(--g900); }
+.toast { bottom: 90px; background: var(--g900); color: var(--g500); }
+.tabs a:nth-child(2) { margin-top: -24px; padding-top: 6px; padding-bottom: 5px; gap: 0; }
+.tabs a:nth-child(2)::before { top: -2px; width: 52px; height: 52px; }
+.tabs a:nth-child(2) { font-size: 1.35rem; line-height: 44px; } .tabs a:nth-child(2) span { line-height: 1; margin-top: 14px; font-size: .68rem; }
