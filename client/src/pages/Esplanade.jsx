@@ -96,7 +96,7 @@ export default function Esplanade() {
                 {Object.entries(SECTIONS).map(([k, s]) => <button key={k} className={shopSec === k ? 'on' : ''} onClick={() => setShopSec(k)}>{s.icon} {s.name}</button>)}
               </div>
               <div className="shops">
-                {shops.map((s) => <Link key={s.id} to={`/categories?shop=${s.id}`} className="shop"><b>{s.shop_name}</b><small>{s.city || 'Bénin'}</small></Link>)}
+                {shops.map((s) => <Link key={s.id} to={`/categories?shop=${s.id}`} className="shop"><b>{s.shop_name}</b><small>{s.city || 'Côte d\'Ivoire'}</small></Link>)}
                 {!shops.length && <p className="muted">Aucune boutique dans ce rayon pour le moment.</p>}
               </div>
             </section>

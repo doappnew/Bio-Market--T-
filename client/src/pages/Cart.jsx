@@ -34,8 +34,8 @@ export default function Cart() {
     prix_expire: `Le prix de « ${e.data?.product || 'un produit'} » doit être actualisé par le vendeur.`,
     conditionnement_invalide: `Conditionnement indisponible pour « ${e.data?.product || 'un produit'} ».`,
     adresse_requise: 'Renseignez votre adresse de livraison.',
-    adresse_nom: 'Indiquez votre nom complet.', adresse_telephone: 'Numéro de téléphone béninois invalide.',
-    adresse_departement: 'Choisissez un département.', adresse_commune: 'Choisissez une commune du département.',
+    adresse_nom: 'Indiquez votre nom complet.', adresse_telephone: 'Numéro de téléphone ivoirien invalide (10 chiffres).',
+    adresse_departement: 'Choisissez un district.', adresse_commune: 'Choisissez une commune du district.',
     adresse_quartier: 'Indiquez votre quartier ou village.', adresse_repere: 'Indiquez un point de repère.'
   }[e.message] || 'Impossible de valider la commande. Réessayez.');
 

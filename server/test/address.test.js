@@ -1,27 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanAddress, normalizePhone } from '../address.js';
-import { BENIN } from '../benin.js';
+import { CI } from '../ci.js';
 
-const ok = { name: 'Awa Koffi', phone: '+229 01 97 00 00 00', departement: 'Littoral', commune: 'Cotonou', quartier: 'Fidjrossè', repere: 'Derrière la pharmacie centrale' };
+const ok = { name: 'Awa Koffi', phone: '+225 07 08 09 10 11', departement: 'Abidjan', commune: 'Cocody', quartier: 'Angré', repere: 'Derrière la pharmacie centrale' };
 
-test('77 communes, 12 départements', () => {
-  assert.equal(Object.keys(BENIN).length, 12);
-  assert.equal(Object.values(BENIN).flat().length, 77);
+test('14 districts ivoiriens, Abidjan et ses communes', () => {
+  assert.equal(Object.keys(CI).length, 14);
+  assert.ok(CI.Abidjan.includes('Yopougon') && CI.Abidjan.includes('Cocody'));
 });
-test('téléphones béninois', () => {
-  assert.equal(normalizePhone('97000000'), '+22997000000');
-  assert.equal(normalizePhone('0197000000'), '+2290197000000');
-  assert.equal(normalizePhone('00229 97 00 00 00'), '+22997000000');
-  assert.equal(normalizePhone('12345'), null);
+test('téléphones ivoiriens', () => {
+  assert.equal(normalizePhone('0708091011'), '+2250708091011');
+  assert.equal(normalizePhone('+225 05 44 55 66 77'), '+2250544556677');
+  assert.equal(normalizePhone('00225 27 22 33 44 55'), '+2252722334455');
+  assert.equal(normalizePhone('97000000'), null);
+  assert.equal(normalizePhone('0397000000'), null);
   assert.equal(normalizePhone('abc'), null);
 });
 test('adresse valide', () => {
   const r = cleanAddress(ok);
-  assert.ok(r.address); assert.equal(r.address.commune, 'Cotonou'); assert.equal(r.address.city, 'Cotonou'); assert.equal(r.address.pays, 'Bénin');
+  assert.ok(r.address); assert.equal(r.address.commune, 'Cocody'); assert.equal(r.address.city, 'Cocody'); assert.equal(r.address.pays, "Côte d'Ivoire");
 });
-test('commune hors département refusée', () => {
-  assert.equal(cleanAddress({ ...ok, commune: 'Parakou' }).error, 'adresse_commune');
+test('commune hors district refusée', () => {
+  assert.equal(cleanAddress({ ...ok, commune: 'Korhogo' }).error, 'adresse_commune');
+});
+test('autre localité acceptée', () => {
+  assert.ok(cleanAddress({ ...ok, departement: 'Zanzan', commune: 'Autre localité (à préciser)' }).address);
 });
 test('champs obligatoires', () => {
   assert.equal(cleanAddress({ ...ok, name: '' }).error, 'adresse_nom');
