@@ -76,6 +76,7 @@ export default function Orders() {
               <button className="btn sm ghost" disabled={busy} onClick={() => refuse(o)}>Refuser</button>
             </div>
           )}
+          {o.status === 'paiement_en_cours' && <p className="muted">Paiement en cours. S'il est bloqué, fermez puis rouvrez l'application : il sera libéré, puis vous pourrez payer de nouveau.</p>}
           {o.status === 'en_attente_paiement' && <button className="btn sm" disabled={busy} onClick={() => pay(o)}>Payer en Pi</button>}
           {o.status === 'en_livraison' && <button className="btn sm" onClick={() => received(o.id)}>J'ai reçu ma commande</button>}
         </div>

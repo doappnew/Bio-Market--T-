@@ -21,8 +21,16 @@ r.post('/auth/login', async (req, res) => {
 
   let { data: user, error: selErr } = await db.from('users').select('*').eq('pi_uid', uid).maybeSingle();
   if (selErr) { console.error('auth: lecture compte:', selErr.code, selErr.message); return res.status(500).json({ error: 'creation_compte' }); }
+  // L'administrateur initial est reconnu par son nom Pi, mais UNIQUEMENT tant qu'aucun administrateur n'existe :
+  // un jeton rejoué depuis une autre application ne peut donc pas créer un second administrateur.
+  const wantsAdmin = !!config.adminPiUsername && username.toLowerCase() === config.adminPiUsername;
+  let canBeFirstAdmin = false;
+  if (wantsAdmin) { const { count } = await db.from('users').select('id', { count: 'exact', head: true }).eq('role', 'admin'); canBeFirstAdmin = (count || 0) === 0; }
+  if (user && canBeFirstAdmin && user.role !== 'admin') {
+    await db.from('users').update({ role: 'admin' }).eq('id', user.id); user.role = 'admin';
+  }
   if (!user) {
-    const role = config.adminPiUsername && username.toLowerCase() === config.adminPiUsername ? 'admin' : 'client';
+    const role = canBeFirstAdmin ? 'admin' : 'client';
     const ins = await db.from('users').insert({ pi_uid: uid, username, role }).select().single();
     if (ins.error) { console.error('auth: creation compte:', ins.error.code, ins.error.message); return res.status(500).json({ error: 'creation_compte' }); }
     user = ins.data;
@@ -361,59 +369,85 @@ async function releaseOrderStock(orderId) {
   for (const i of its || []) if (i.product_id) await db.rpc('release_stock', { p_product: i.product_id, p_qty: i.stock_qty ?? i.quantity });
 }
 
+// Finalise une commande payée : une seule fois (le changement de statut sert de verrou), avec commissions et notifications.
+async function markOrderPaid(orderId, userId) {
+  const { data: o } = await db.from('orders').update({ status: 'payee', paid_at: new Date().toISOString() })
+    .eq('id', orderId).in('status', ['en_attente_paiement', 'paiement_en_cours']).select().maybeSingle();
+  if (!o) return null;
+  const { data: its } = await db.from('order_items').select('seller_id, line_total_pi').eq('order_id', orderId);
+  const { data: sellers } = await db.from('sellers').select('id, commission_rate');
+  const rate = Object.fromEntries((sellers || []).map((x) => [x.id, Number(x.commission_rate)]));
+  const gross = {};
+  (its || []).forEach((i) => (gross[i.seller_id] = (gross[i.seller_id] || 0) + Number(i.line_total_pi)));
+  const rows = Object.entries(gross).map(([sid, g]) => {
+    const rt = rate[sid] ?? 5;
+    const com = round7((g * rt) / 100);
+    return { order_id: orderId, seller_id: sid === 'null' ? null : sid, gross_pi: round7(g), commission_pi: com, seller_net_pi: round7(g - com) };
+  });
+  if (rows.length) await db.from('commissions').insert(rows);
+  notify(userId, 'Commande payée', `Commande ${o.number} confirmée.`, '/commandes');
+  orderStaffIds(orderId).then((ids) => notify(ids, 'Nouvelle commande payée', `Commande ${o.number} à préparer.`, '/vendeur'));
+  return o;
+}
+
 r.post('/payments/approve', requireAuth, async (req, res) => {
   const { paymentId, orderId } = req.body || {};
-  if (!paymentId || !orderId) return res.status(400).json({ error: 'parametres' });
-  // Les deux lectures partent ensemble : moins d'attente avant que Pi n'ouvre la fenêtre de paiement
+  if (!paymentId || !orderId || typeof paymentId !== 'string' || typeof orderId !== 'string') return res.status(400).json({ error: 'parametres' });
   const [{ data: order }, pay] = await Promise.all([
     db.from('orders').select('*').eq('id', orderId).eq('user_id', req.user.id).maybeSingle(),
     piFetch(`/payments/${paymentId}`, { useKey: true })
   ]);
   if (!order) return res.status(404).json({ error: 'commande_introuvable' });
-  if (order.status !== 'en_attente_paiement') return res.status(409).json({ error: 'deja_traitee' });
+  if (!['en_attente_paiement', 'paiement_en_cours'].includes(order.status)) return res.status(409).json({ error: 'deja_traitee' });
   if (!pay.ok) return res.status(502).json({ error: 'pi_indisponible', status: pay.status });
   const p = pay.data;
   if (p.metadata?.orderId !== order.id || Math.abs(Number(p.amount) - Number(order.total_pi)) > 1e-7)
     return res.status(400).json({ error: 'paiement_non_conforme' });
-  if (p.user_uid && p.user_uid !== req.user.pi_uid) return res.status(403).json({ error: 'paiement_autre_utilisateur' });
+  if (!p.user_uid || p.user_uid !== req.user.pi_uid) return res.status(403).json({ error: 'paiement_autre_utilisateur' });
   if (p.status?.developer_completed) return res.status(409).json({ error: 'deja_paye' });
 
-  // Approbation Pi et enregistrement en base en parallèle (la ligne existe bien avant « complete »)
+  // Un paiement abandonné depuis plus de 15 min (fenêtre Pi fermée) ne bloque plus la commande
+  if (order.status === 'paiement_en_cours') {
+    const old = new Date(Date.now() - 15 * 60_000).toISOString();
+    const { data: recent } = await db.from('payments').select('id').eq('order_id', order.id).in('status', ['cree', 'approuve']).gte('created_at', old).limit(1);
+    if (!recent?.length) {
+      await db.from('payments').update({ status: 'annule' }).eq('order_id', order.id).in('status', ['cree', 'approuve']);
+      await db.from('orders').update({ status: 'en_attente_paiement' }).eq('id', order.id).eq('status', 'paiement_en_cours');
+    }
+  }
+  // Verrou : un seul paiement à la fois par commande (évite un double prélèvement en cas de double appui)
+  const { data: lock } = await db.from('orders').update({ status: 'paiement_en_cours' }).eq('id', order.id).eq('status', 'en_attente_paiement').select('id').maybeSingle();
+  if (!lock) {
+    const { data: same } = await db.from('payments').select('id').eq('order_id', order.id).eq('pi_payment_id', paymentId).maybeSingle();
+    if (!same) return res.status(409).json({ error: 'paiement_deja_en_cours' });
+  }
   const [ap] = await Promise.all([
     piFetch(`/payments/${paymentId}/approve`, { method: 'POST', useKey: true }),
     db.from('payments').upsert({ order_id: order.id, pi_payment_id: paymentId, amount_pi: order.total_pi, status: 'approuve' }, { onConflict: 'pi_payment_id' })
   ]);
-  if (!ap.ok && ap.data?.error !== 'already_approved') return res.status(502).json({ error: 'approbation_echouee' });
+  if (!ap.ok && ap.data?.error !== 'already_approved') {
+    await db.from('orders').update({ status: 'en_attente_paiement' }).eq('id', order.id).eq('status', 'paiement_en_cours');
+    return res.status(502).json({ error: 'approbation_echouee' });
+  }
   res.json({ ok: true });
 });
 
 r.post('/payments/complete', requireAuth, async (req, res) => {
   const { paymentId, txid } = req.body || {};
-  if (!paymentId || !txid) return res.status(400).json({ error: 'parametres' });
+  if (!paymentId || !txid || typeof paymentId !== 'string' || typeof txid !== 'string') return res.status(400).json({ error: 'parametres' });
   const { data: pay } = await db.from('payments').select('*, orders(*)').eq('pi_payment_id', paymentId).maybeSingle();
   if (!pay || pay.orders.user_id !== req.user.id) return res.status(404).json({ error: 'paiement_introuvable' });
-  if (pay.status === 'complete') return res.json({ ok: true, already: true }); // idempotent
+  if (pay.status === 'complete') return res.json({ ok: true, already: true, number: pay.orders.number }); // idempotent
 
   const c = await piFetch(`/payments/${paymentId}/complete`, { method: 'POST', useKey: true, body: { txid } });
   if (!c.ok && c.data?.error !== 'already_completed') return res.status(502).json({ error: 'finalisation_echouee' });
 
   await db.from('payments').update({ status: 'complete', txid, completed_at: new Date().toISOString() }).eq('id', pay.id);
-  if (pay.orders.status === 'en_attente_paiement') {
-    await db.from('orders').update({ status: 'payee', paid_at: new Date().toISOString() }).eq('id', pay.order_id);
-    // Commissions par vendeur
-    const { data: its } = await db.from('order_items').select('seller_id, line_total_pi').eq('order_id', pay.order_id);
-    const { data: sellers } = await db.from('sellers').select('id, commission_rate');
-    const rate = Object.fromEntries((sellers || []).map((s) => [s.id, Number(s.commission_rate)]));
-    const gross = {};
-    (its || []).forEach((i) => (gross[i.seller_id] = (gross[i.seller_id] || 0) + Number(i.line_total_pi)));
-    const rows = Object.entries(gross).map(([sid, g]) => {
-      const rt = rate[sid] ?? 5;
-      const com = round7((g * rt) / 100);
-      return { order_id: pay.order_id, seller_id: sid === 'null' ? null : sid, gross_pi: round7(g), commission_pi: com, seller_net_pi: round7(g - com) };
-    });
-    if (rows.length) await db.from('commissions').insert(rows);
-    notify(req.user.id, 'Commande payée', `Commande ${pay.orders.number} confirmée.`, '/commandes');
-    orderStaffIds(pay.order_id).then((ids) => notify(ids, 'Nouvelle commande payée', `Commande ${pay.orders.number} à préparer.`, '/vendeur'));
+  const paid = await markOrderPaid(pay.order_id, req.user.id);
+  if (!paid && !['payee', 'acceptee', 'en_preparation', 'prete_retrait', 'en_livraison', 'livree'].includes(pay.orders.status)) {
+    // Argent reçu pour une commande annulée entre-temps : l'administrateur doit rembourser.
+    console.error(`payments: paiement encaissé sur commande ${pay.orders.number} au statut ${pay.orders.status}, remboursement à faire`);
+    adminIds().then((ids) => notify(ids, 'Remboursement à faire', `Commande ${pay.orders.number} : un paiement a été encaissé alors que la commande était ${pay.orders.status}.`, '/admin'));
   }
   res.json({ ok: true, number: pay.orders.number });
 });
@@ -421,32 +455,35 @@ r.post('/payments/complete', requireAuth, async (req, res) => {
 // Annulation côté utilisateur : libère le stock
 r.post('/payments/cancel', requireAuth, async (req, res) => {
   const { orderId } = req.body || {};
-  const { data: o } = await db.from('orders').select('*').eq('id', orderId).eq('user_id', req.user.id).maybeSingle();
-  if (o && o.status === 'en_attente_paiement') {
-    await db.from('orders').update({ status: 'annulee' }).eq('id', o.id);
+  const { data: o } = await db.from('orders').update({ status: 'annulee' }).eq('id', orderId).eq('user_id', req.user.id)
+    .in('status', ['en_attente_paiement', 'paiement_en_cours']).select().maybeSingle();
+  if (o) {
     await releaseOrderStock(o.id);
+    await db.from('payments').update({ status: 'annule' }).eq('order_id', o.id).in('status', ['cree', 'approuve']);
   }
   res.json({ ok: true });
 });
 
-// Paiement incomplet retrouvé au login : on le finalise s'il a une txid
+// Paiement incomplet retrouvé à la connexion : seulement s'il appartient bien à l'utilisateur connecté.
 r.post('/payments/incomplete', requireAuth, async (req, res) => {
   const { payment } = req.body || {};
   const paymentId = payment?.identifier;
   const txid = payment?.transaction?.txid;
-  if (!paymentId) return res.json({ ok: true });
-  if (txid) {
-    const { data: pay } = await db.from('payments').select('id').eq('pi_payment_id', paymentId).maybeSingle();
-    if (pay) {
-      const c = await piFetch(`/payments/${paymentId}/complete`, { method: 'POST', useKey: true, body: { txid } });
-      if (c.ok || c.data?.error === 'already_completed') {
-        const { data: row } = await db.from('payments').select('order_id').eq('pi_payment_id', paymentId).single();
-        await db.from('payments').update({ status: 'complete', txid, completed_at: new Date().toISOString() }).eq('pi_payment_id', paymentId);
-        await db.from('orders').update({ status: 'payee', paid_at: new Date().toISOString() }).eq('id', row.order_id).eq('status', 'en_attente_paiement');
-      }
+  if (!paymentId || typeof paymentId !== 'string') return res.json({ ok: true });
+  const pi = await piFetch(`/payments/${paymentId}`, { useKey: true });
+  if (!pi.ok || !pi.data.user_uid || pi.data.user_uid !== req.user.pi_uid) return res.json({ ok: true });
+  const { data: pay } = await db.from('payments').select('id, order_id, orders(user_id)').eq('pi_payment_id', paymentId).maybeSingle();
+  if (!pay || pay.orders?.user_id !== req.user.id) return res.json({ ok: true });
+  if (txid && typeof txid === 'string') {
+    const c = await piFetch(`/payments/${paymentId}/complete`, { method: 'POST', useKey: true, body: { txid } });
+    if (c.ok || c.data?.error === 'already_completed') {
+      await db.from('payments').update({ status: 'complete', txid, completed_at: new Date().toISOString() }).eq('id', pay.id);
+      await markOrderPaid(pay.order_id, req.user.id);
     }
   } else {
     await piFetch(`/payments/${paymentId}/cancel`, { method: 'POST', useKey: true });
+    await db.from('payments').update({ status: 'annule' }).eq('id', pay.id);
+    await db.from('orders').update({ status: 'en_attente_paiement' }).eq('id', pay.order_id).eq('status', 'paiement_en_cours');
   }
   res.json({ ok: true });
 });
