@@ -1,8 +1,8 @@
-// Logo BioMarket complet (emblème feuille, nom et slogan), affiché en entier sur une pastille blanche.
-export default function Logo({ height = 46 }) {
+export default function Logo({ height = 40 }) {
   return (
     <span className="logo-badge">
-      <img src="/logo.svg" alt="BioMarket" height={height} style={{ height, width: 'auto' }} />
+      <img src="/emblem.png" alt="" height={height} style={{ height, width: 'auto' }} />
+      <span className="wordmark" style={{ fontSize: height * 0.52 }}><b>Bio</b><i>Market</i></span>
     </span>
   );
 }

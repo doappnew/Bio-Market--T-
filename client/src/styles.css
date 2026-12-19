@@ -273,3 +273,6 @@ a.banner.hook, a.banner.hook:hover { text-decoration: none; color: #fff; }
 .banner.hook strong, .banner.hook span { text-decoration: none; }
 .mpost { text-decoration: none; color: #fff; display: grid; align-content: end; gap: 2px; padding: 16px; background: var(--ink) center / cover no-repeat; border-radius: 22px; min-height: 160px; }
 .mpost b { font-size: 1.05rem; letter-spacing: -.02em; } .mpost small { opacity: .9; font-size: .8rem; }
+.logo-badge { align-items: center; gap: 8px; }
+.wordmark { font-family: Georgia, 'Palatino Linotype', serif; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+.wordmark b { color: #1b7a1b; } .wordmark i { color: #f07a0f; font-style: normal; }
