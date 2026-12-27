@@ -6,7 +6,7 @@ import rateLimit from 'express-rate-limit';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { config } from './lib.js';
+import { config, db } from './lib.js';
 import shop from './routes-shop.js';
 import adminRoutes from './routes-admin.js';
 import { mountTestReceive } from './test-receive/index.js';
@@ -35,7 +35,23 @@ app.use(express.json({ limit: '100kb' }));
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 200 }));
 app.use('/api/auth', rateLimit({ windowMs: 60_000, limit: 20 }));
 
-app.get('/api/health', (_req, res) => res.json({ ok: true, configured: missing.length === 0 }));
+// Santé : toujours rapide. Avec ?db=1, lit aussi la base (garde Supabase actif et signale une base en pause par un 503).
+app.get('/api/health', async (req, res) => {
+  const out = { ok: true, configured: missing.length === 0 };
+  if (req.query.db === '1' && out.configured) {
+    try {
+      const r = await Promise.race([
+        db.from('categories').select('id').limit(1),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('delai')), 8000))
+      ]);
+      if (r.error) throw new Error('base');
+      out.db = true;
+    } catch {
+      return res.status(503).json({ ...out, db: false });
+    }
+  }
+  res.json(out);
+});
 app.use('/api', (_req, res, next) =>
   missing.length ? res.status(503).json({ error: 'configuration_incomplete' }) : next()
 );

@@ -8,7 +8,7 @@ export function startKeepAlive() {
   if (!base || process.env.KEEP_ALIVE === 'off') return;
   const ping = async () => {
     try {
-      const r = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(30000) });
+      const r = await fetch(`${base}/api/health?db=1`, { signal: AbortSignal.timeout(30000) });
       if (!r.ok) console.log(`éveil: réponse ${r.status}`);
     } catch (e) {
       console.log(`éveil: échec (${e.name})`);
